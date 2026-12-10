@@ -1,46 +1,70 @@
 export class Component {
+    #children = new Set();     // Collection Pour monter les enfants
     constructor(props = {}) {
-    this.props = props;
-    this.state = {};
-    this.element = null;   
+        this.props = props;
+        this.state = {};
+        this.element = null;
     }
 
-    // doit etre redefini
+    // A redefinir dans les sous classes
     template() {
         throw new Error(`${this.constructor.name} doit définir template()`);
     }
 
-    //  Attache les écouteurs sur l'élément racine. 
+    // Attache les écouteurs sur l'élément racine. 
     bindEvents(element) {}
 
-    //   Construction de l'element DOM
+    // Insertion des sous-composants dans l'élément racine.
+    mountChildren(element) {}                           
+
+    // ---------- Mécanique commune aux sous classes (ne pas redéfinir)--------- 
     render() {
         const wrapper = document.createElement('template');
         wrapper.innerHTML = this.template().trim();
         if (wrapper.content.childElementCount !== 1) {
             throw new Error(`${this.constructor.name} : template() doit avoir un seul élément racine`);
         }
-        this.element = wrapper.content.firstElementChild;
-        this.bindEvents(this.element);
-        return this.element;
+        const element = wrapper.content.firstElementChild;
+        this.bindEvents(element);
+        this.mountChildren(element);                        // v2
+        this.element = element;
+        return element;
     }
 
-        // Insère le composant dans un conteneur de la page. 
     mount(container) {
         container.appendChild(this.render());
     }
 
-    // Redessine le composant à sa place actuelle dans la page.
     update() {
         if (!this.element) return;
         const oldElement = this.element;
         oldElement.replaceWith(this.render());
     }
 
-    // Modifie l'état puis redessine. Accepte un objet ou une fonction.
     setState(partial) {
         const changes = typeof partial === 'function' ? partial(this.state) : partial;
         this.state = { ...this.state, ...changes };
         this.update();
+    }
+
+    // ---------------------- Version 2 ----------------------
+    // Monte un enfant dans un conteneur (et le suit pour le démontage). 
+    mountChild(child, container) {                        
+        this.#children.add(child);
+        child.mount(container);
+    }
+
+    // Retire définitivement un enfant. 
+    unmountChild(child) {                                 
+        this.#children.delete(child);
+        child.unmount();
+    }
+
+    // Retirer le composant (et ses enfants) de la page. 
+    unmount() {                                           
+        this.#children.forEach((child) => child.unmount());
+        this.#children.clear();
+        this.element?.remove();
+        this.element = null;
     }
 }
