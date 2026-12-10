@@ -1,55 +1,45 @@
-
-export class ImageCard{
-    constructor(id, titre, prix, url, quantite){
-        this.id=id;
-        this.titre=titre;
-        this.prix=prix;
-        this.url=url;
-        this.quantite=quantite;
+import { Component } from './Componets.js';
+export class ImageCard extends Component {
+    constructor(props) {
+        super(props);
+        this.state = { quantite: props.quantite ?? 0 };
     }
-
-    render(){
-        return `
-             <div class="artcl" id="carte${this.id}">
-                <img src="${this.url}" alt="${this.titre}">
-                <p>${this.titre}</p>
-                <p>${this.prix} FCFA</p>
+    template() {
+    return `
+                <div class="artcl" >
+                <img src="${this.props.url}" alt="${this.props.titre}">
+                <p>${this.props.titre}</p>
+                <p>${this.props.prix} FCFA</p>
                 <div class="AjoutRetrait">
-                    <button id="bPlus${this.id}">+</button>
-                    <p id="nbrAjout${this.id}">${this.quantite}</p>
-                    <button id="bMoins${this.id}">-</button>
+                    <button type="button" data-action="bPlus">+</button>
+                    <output class="nbrAjout">${this.state.quantite}</output>
+                    <button type="button" data-action="bMoins">-</button>
                 </div>
             </div>
         `
-    } 
-
-    updateRendu(){
-        const carte =`
-                <img src="${this.url}" alt="${this.titre}">
-                <p>${this.titre}</p>
-                <p>${this.prix} FCFA</p>
-                <div class="AjoutRetrait">
-                    <button id="bPlus${this.id}">+</button>
-                    <p id="nbrAjout${this.id}">${this.quantite}</p>
-                    <button id="bMoins${this.id}">-</button>
-                </div>    
-        `
-        document.getElementById("carte" + this.id).innerHTML=carte
-        document.getElementById("bPlus" + this.id).addEventListener("click", () => this.ajouterArticle());
-        document.getElementById("bMoins" + this.id).addEventListener("click", () => this.retirerArticle());       
-
+    ;
     }
+    bindEvents(element) {
+        // element.querySelector('[data-action="bPlus"]').addEventListener('click', 
+        //     () => {
+        //         this.setState(({ quantite }) => ({ quantite: quantite + 1 }));
+        //         });
+        // element.querySelector('[data-action="bMoins"]').addEventListener('click', 
+        //     () => {
+        //         if (this.state.quantite>0) {
+        //             this.setState(({ count }) => ({ count: count - 1 }));
+        //         }
+        //     });
 
+        element.addEventListener("click", (event) => {
+            const target = event.target.closest("[data-action]");
 
-    ajouterArticle(){
-        this.quantite+=1;
-        this.updateRendu()
-    }
-
-    retirerArticle(){
-        if (this.quantite>0) {
-            this.quantite-=1;
-            this.updateRendu()
-        }
+            if (target.dataset.action === "bPlus") {
+                this.setState(({ quantite }) => {quantite: quantite + 1;});
+            } 
+            else if (target.dataset.action === "bMoins" && this.state.quantite > 0) {
+                this.setState(({ quantite }) => {quantite: quantite - 1;});
+            }
+        });
     }
 }
