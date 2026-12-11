@@ -1,108 +1,79 @@
+ import { Component } from './Component.js';
 import {lignePanier} from './lignePanier.js'
 
-export class Panier{
-    constructor(){
-        this.lignesPanier=[];
+export class Panier extends Component {
+    constructor(props) {
+        super(props);
+        this.state = { PanierOuvert: false };
+        this.lignesPanier = new Map();   // id de l'image → instance de lignePanier
     }
 
-    render(){
-         let entete = "";
-        entete +=`
-            <button type="button" id="croix" >X</button>
-            <table>
-                <caption>Mon Panier</caption>
-                <tr>
-                    <th></th>
-                    <th>Articles</th>
-                    <th>Quantite</th>
-                    <th>Prix</th>
-                </tr>
-            </table>
-        ` ;
-        let tableau= ""
-        for (const lp of this.lignesPanier) {
-            if(lp.quantite>0)
-            {tableau += `
-                <tr id="lp${lp.url}">
-                    <td> <img src="${lp.url}"> </td>
-                    <td> ${lp.titre} </td>
-                    <td>${lp.quantite}</td>
-                    <td> ${lp.prixTotal} </td>
-                </tr>
-            `}
-        }
-        let pied =  `
-            <p>Total:</p>
-            <button type="button" id="commande" >COMMANDER</button>
-        `
-        document.querySelector("#contenuPanier").innerHTML= entete
-        document.querySelector("table").innerHTML+= tableau
-        document.querySelector("#contenuPanier").innerHTML+= pied
-
-        document.getElementById("croix").addEventListener("click", () => {
-        document.getElementById("contenuPanier").style.display = "none";
-    });
+    toggle() {
+        this.setState(({ PanierOuvert }) => ({ PanierOuvert: !PanierOuvert }));
     }
 
-    ajouterAuPanier(art){
-        let trouve=false
-        for (const lp of this.lignesPanier) {
-            if( lp.titre == art.titre) {
-                lp.quantite+=1
-                lp.prixTotal=lp.quantite*art.prix
-                this.render()
-                trouve=true
-                break
+    template() {
+        const { images, items } = this.props;
+        // Le total est calculé à chaque rendu, jamais stocké
+        const total = images.reduce((somme, image) => somme + image.prix * (items[image.id] ?? 0), 0);
+
+        return `
+            <section id="contenuPanier" class="${this.state.PanierOuvert ? 'cart--open' : ''}">
+                <button type="button" id="croix" data-action="croix">X</button>
+                <table>
+                    <caption>Mon Panier</caption>
+                    <thead>
+                        <tr>
+                            <th></th>
+                            <th>Articles</th>
+                            <th>Quantite</th>
+                            <th>Prix</th>
+                        </tr>
+                    </thead>
+                    <tbody data-slot="lignes"></tbody>
+                </table>
+                <p>Total : ${total} Fcfa</p>
+                <button type="button" id="commande" data-action="commande">COMMANDER</button>
+            </section>
+        `;
+    }
+
+    bindEvents(element) {
+        element.addEventListener('click', (event) => {
+            const target = event.target.closest('[data-action]');
+            if (!target || !element.contains(target)) return;
+
+            switch (target.dataset.action) {
+                case 'croix': this.toggle(); break;
+            }
+        });
+    }
+
+    mountChildren(element) {
+        const slot = element.querySelector('[data-slot="lignes"]');
+        const { images, items } = this.props;
+        const presentes = images.filter((image) => (items[image.id] ?? 0) > 0);
+
+        // 1. Démonter les lignes dont la quantité est retombée à 0
+        const ids = new Set(presentes.map((image) => image.id));
+        for (const [id, ligne] of this.lignesPanier) {
+            if (!ids.has(id)) {
+                this.unmountChild(ligne);
+                this.lignesPanier.delete(id);
             }
         }
-        if (trouve==false) {
-            this.lignesPanier.push(new lignePanier(art))   
-            this.render()
-        }
-        this.calculerTotal()
-        this.quantiteArticle()
-    }
 
-     retirerDuPanier(art){
-        for (const lp of this.lignesPanier) {
-            if( lp.titre == art.titre && lp.quantite>0) {
-                lp.quantite-=1
-                lp.prixTotal=lp.quantite*art.prix
-                this.render()
-                if (lp.quantite==0) {
-                   const lpSupp=document.getElementById("lp"+lp.url)
-                   lpSupp.remove();
-                }
-                break
+        // 2. Réutiliser ou créer les autres
+        for (const image of presentes) {
+            const props = { image, quantite: items[image.id] };
+            let ligne = this.lignesPanier.get(image.id);
+            if (ligne) {
+                ligne.props = props;
+            } else {
+                ligne = new lignePanier(props);
+                this.lignesPanier.set(image.id, ligne);
             }
+            this.mountChild(ligne, slot);
         }
-        this.calculerTotal()
-        this.quantiteArticle()
-    }
-
-    afficherPanier(){
-        let bp=document.getElementById("bp")
-
-        bp.addEventListener('click', ()=>{
-        document.getElementById("contenuPanier").style.display='block';
-        this.quantiteArticle()
-        this.calculerTotal()
-        })
-    }
-
-    calculerTotal() {
-        let total = 0
-        for (const lp of this.lignesPanier) {
-            total += lp.prixTotal;
-        }
-            document.querySelector("#contenuPanier p").innerHTML = `Total : ${total} Fcfa`
-    }
-
-    quantiteArticle(){    
-        let total = 0;
-        for (const lp of this.lignesPanier) {
-            total += lp.quantite;
-        }
-        document.querySelector("#bp").lastElementChild.innerHTML = `${total}`
     }
 }

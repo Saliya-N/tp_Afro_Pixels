@@ -1,19 +1,14 @@
-export class lignePanier{
-    constructor(art){
-        this.url=art.url;
-        this.titre=art.titre;
-        this.quantite=art.quantite
-        this.prixTotal=art.prix*this.quantite;
-    }
+import { Component } from './Component.js';
 
-    render(){
+export class lignePanier extends Component {
+    template() {
         return `
-                <tr>
-                    <td> <img src="${this.url}"> </td>
-                    <td> ${this.titre} </td>
-                    <td>${this.quantite}</td>
-                    <td> ${this.prixTotal} </td>
-                </tr>
-            `; 
+            <tr>
+                <td> <img src="${this.props.url}" alt="${this.props.titre}"> </td>
+                <td> ${this.props.titre} </td>
+                <td>${this.props.quantite}</td>
+                <td> ${this.props.prix * quantite} </td>
+            </tr>
+        `;
     }
 }

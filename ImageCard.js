@@ -35,10 +35,9 @@ export class ImageCard extends Component {
             const target = event.target.closest("[data-action]");
 
             if (target.dataset.action === "bPlus") {
-                this.setState(({ quantite }) => {quantite: quantite + 1;});
-            } 
+                onAdd(image.id);            } 
             else if (target.dataset.action === "bMoins" && this.state.quantite > 0) {
-                this.setState(({ quantite }) => {quantite: quantite - 1;});
+                onRemove(image.id);
             }
         });
     }

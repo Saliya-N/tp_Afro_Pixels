@@ -131,3 +131,6 @@ table tr{
     color: azure;
 
 }
+#contenuPanier.cart--open {
+    display: block;
+}
