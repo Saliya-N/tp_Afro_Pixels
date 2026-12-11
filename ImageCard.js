@@ -1,4 +1,4 @@
-import { Component } from './Componets.js';
+import { Component } from './Component.js';
 export class ImageCard extends Component {
     constructor(props) {
         super(props);
@@ -6,13 +6,13 @@ export class ImageCard extends Component {
     }
     template() {
     return `
-                <div class="artcl" >
+            <div class="artcl" >
                 <img src="${this.props.url}" alt="${this.props.titre}">
                 <p>${this.props.titre}</p>
                 <p>${this.props.prix} FCFA</p>
                 <div class="AjoutRetrait">
                     <button type="button" data-action="bPlus">+</button>
-                    <output class="nbrAjout">${this.state.quantite}</output>
+                    <p class="nbrAjout">${this.state.quantite}</p>
                     <button type="button" data-action="bMoins">-</button>
                 </div>
             </div>
